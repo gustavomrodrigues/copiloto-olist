@@ -20,20 +20,20 @@ HOJE_ANTES = date(2018, 5, 5)
     ],
 )
 def test_pedido_entregue(entregue_em, esperado):
-    pedido = Pedido("abc", COMPRA, PRAZO, entregue_em)
+    pedido = Pedido(id="abc", comprado_em=COMPRA, prazo=PRAZO, entregue_em=entregue_em)
     assert dias_de_atraso(pedido, HOJE) == esperado
 
 
 def test_nao_entregue_e_prazo_vencido():
-    pedido = Pedido("abc", COMPRA, PRAZO)
+    pedido = Pedido(id="abc", comprado_em=COMPRA, prazo=PRAZO)
     assert dias_de_atraso(pedido, HOJE) == 10
 
 
 def test_nao_entregue_e_dentro_do_prazo():
-    pedido = Pedido("abc", COMPRA, PRAZO)
+    pedido = Pedido(id="abc", comprado_em=COMPRA, prazo=PRAZO)
     assert dias_de_atraso(pedido, HOJE_ANTES) == 0
 
 
 def test_entrega_antes_da_compra_da_erro():
     with pytest.raises(ValueError):
-        Pedido("abc", comprado_em=COMPRA, prazo=PRAZO, entregue_em=date(2018, 4, 25))
+        Pedido(id="abc", comprado_em=COMPRA, prazo=PRAZO, entregue_em=date(2018, 4, 25))
