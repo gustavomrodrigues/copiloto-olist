@@ -1,0 +1,39 @@
+from datetime import date
+
+import pytest
+
+from copiloto_olist.pedidos import Pedido, dias_de_atraso
+
+COMPRA = date(2018, 5, 1)
+PRAZO = date(2018, 5, 10)
+HOJE = date(2018, 5, 20)
+HOJE_ANTES = date(2018, 5, 5)
+
+
+@pytest.mark.parametrize(
+    ("entregue_em", "esperado"),
+    [
+        (date(2018, 5, 13), 3),
+        (date(2018, 5, 10), 0),
+        (date(2018, 5, 11), 1),
+        (date(2018, 5, 8), 0),
+    ],
+)
+def test_pedido_entregue(entregue_em, esperado):
+    pedido = Pedido("abc", COMPRA, PRAZO, entregue_em)
+    assert dias_de_atraso(pedido, HOJE) == esperado
+
+
+def test_nao_entregue_e_prazo_vencido():
+    pedido = Pedido("abc", COMPRA, PRAZO)
+    assert dias_de_atraso(pedido, HOJE) == 10
+
+
+def test_nao_entregue_e_dentro_do_prazo():
+    pedido = Pedido("abc", COMPRA, PRAZO)
+    assert dias_de_atraso(pedido, HOJE_ANTES) == 0
+
+
+def test_entrega_antes_da_compra_da_erro():
+    with pytest.raises(ValueError):
+        Pedido("abc", comprado_em=COMPRA, prazo=PRAZO, entregue_em=date(2018, 4, 25))
