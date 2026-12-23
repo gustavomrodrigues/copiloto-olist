@@ -1,17 +1,23 @@
-from dataclasses import dataclass
 from datetime import date
+from typing import Self
+
+from pydantic import BaseModel, model_validator
 
 
-@dataclass
-class Pedido:
+class Pedido(BaseModel):
     id: str
     comprado_em: date
     prazo: date
     entregue_em: date | None = None
 
-    def __post_init__(self) -> None:
+    @model_validator(mode="after")
+    def validar_datas(self) -> Self:
         if self.entregue_em and self.entregue_em < self.comprado_em:
-            raise ValueError("data inválida")
+            raise ValueError(
+                f"data invalida | id: {self.id} | comprado_em: {self.comprado_em} | entregue_em {self.entregue_em}"
+            )
+
+        return self
 
 
 def dias_de_atraso(pedido: Pedido, hoje: date) -> int:
