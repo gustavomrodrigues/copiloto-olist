@@ -1,0 +1,20 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: olist
+      POSTGRES_PASSWORD: olist
+      POSTGRES_DB: copiloto
+    ports:
+      - "5432:5432"
+    volumes:
+      - "dados_db:/var/lib/postgresql/data"
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U olist -d copiloto"]
+      interval: 5s
+      retries: 5
+
+volumes:
+  dados_db:
+
