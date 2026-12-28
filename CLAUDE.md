@@ -12,3 +12,5 @@ Backend em Python 3.12 com uv. Dados da Olist em Postgres (Docker).
 - Não fazer push nem abrir PR sem a permissão do desenvolvedor.
 - Não alterar testes sem a permissão do desenvolvedor. Se um teste falhar, corrija o código ou pergunte.
 - Nunca commitar `.env`, senhas ou arquivos de `data/`.
+- Nunca editar um `sql/NNN_*.sql` que já foi aplicado: mudança de schema vai num novo arquivo com o próximo número.
+- Só dizer que terminou depois de `uv run ruff check .`, `uv run ruff format --check .` e `uv run pytest` passarem.
