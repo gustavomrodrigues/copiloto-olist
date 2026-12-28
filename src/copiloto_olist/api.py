@@ -1,48 +1,77 @@
+import logging
+from collections.abc import Iterator
 from datetime import date
+from decimal import Decimal
+from typing import Annotated
 
-from fastapi import FastAPI, HTTPException
+import psycopg
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from copiloto_olist.pedidos import Pedido, dias_de_atraso
+from copiloto_olist.config import Config
+from copiloto_olist.pedidos import dias_de_atraso, situacao
+from copiloto_olist.repositorio import RepositorioPedidos
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Copiloto Olist")
 
-PEDIDOS = {
-    "A1": Pedido(
-        id="A1",
-        comprado_em=date(2018, 5, 1),
-        prazo=date(2018, 5, 10),
-        entregue_em=date(2018, 5, 8),
-    ),
-    "B2": Pedido(
-        id="B2",
-        comprado_em=date(2018, 5, 1),
-        prazo=date(2018, 5, 10),
-        entregue_em=date(2018, 5, 13),
-    ),
-}
+
+def abrir_repositorio() -> Iterator[RepositorioPedidos]:
+    config = Config()
+    conexao = psycopg.connect(config.database_url.get_secret_value())
+    try:
+        yield RepositorioPedidos(conexao)
+    finally:
+        conexao.close()
+
+
+@app.exception_handler(psycopg.OperationalError)
+def banco_indisponivel(
+    request: Request, erro: psycopg.OperationalError
+) -> JSONResponse:
+    logger.error(
+        "banco indisponivel rota=%s erro=%s", request.url.path, type(erro).__name__
+    )
+    return JSONResponse(
+        status_code=503,
+        content={
+            "detail": "Serviço indisponível no momento. Tente de novo em instantes."
+        },
+    )
 
 
 class PedidoResposta(BaseModel):
     id: str
+    status: str
     comprado_em: date
     prazo: date
-    entregue_em: date | None = None
-    dias_de_atraso: int
-    atrasado: bool
+    entregue_em: date | None
+    valor: Decimal
+    dias_de_atraso: int | None
+    situacao: str
 
 
 @app.get("/pedidos/{pedido_id}")
-def consultar_pedido(pedido_id: str) -> PedidoResposta:
-    if pedido_id not in PEDIDOS:
+def consultar_pedido(
+    pedido_id: str,
+    repositorio: Annotated[RepositorioPedidos, Depends(abrir_repositorio)],
+) -> PedidoResposta:
+    pedido = repositorio.buscar(pedido_id)
+    if pedido is None:
         raise HTTPException(status_code=404, detail="Pedido não encontrado")
-    pedido = PEDIDOS[pedido_id]
-    dias = dias_de_atraso(pedido, date.today())
+    hoje = date.today()
+    texto = situacao(pedido, hoje)
     return PedidoResposta(
         id=pedido.id,
+        status=pedido.status,
         comprado_em=pedido.comprado_em,
         prazo=pedido.prazo,
         entregue_em=pedido.entregue_em,
-        dias_de_atraso=dias,
-        atrasado=dias > 0,
+        valor=pedido.valor,
+        dias_de_atraso=None
+        if texto == "não entregue"
+        else dias_de_atraso(pedido, hoje),
+        situacao=texto,
     )
