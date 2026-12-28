@@ -24,4 +24,4 @@ def dias_de_atraso(pedido: Pedido, hoje: date) -> int:
     ref_date = pedido.entregue_em if pedido.entregue_em is not None else hoje
 
     diff = ref_date - pedido.prazo
-    return max(0, diff.days)
+    return diff.days
