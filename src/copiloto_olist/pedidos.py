@@ -1,7 +1,10 @@
 from datetime import date
+from decimal import Decimal
 from typing import Self
 
 from pydantic import BaseModel, model_validator
+
+LIMITE_DIAS = 100
 
 
 class Pedido(BaseModel):
@@ -25,3 +28,25 @@ def dias_de_atraso(pedido: Pedido, hoje: date) -> int:
 
     diff = ref_date - pedido.prazo
     return max(0, diff.days)
+
+
+class PedidoDetalhado(Pedido):
+    status: str
+    valor: Decimal
+
+
+def situacao(pedido: Pedido, hoje: date) -> str:
+    dias = dias_de_atraso(pedido, hoje)
+    if pedido.entregue_em is not None:
+        if dias > 0:
+            return "entregue com atraso"
+        else:
+            return "entregue no prazo"
+
+    if dias > LIMITE_DIAS:
+        return "não entregue"
+
+    if dias > 0:
+        return "atrasado"
+
+    return "a caminho"
