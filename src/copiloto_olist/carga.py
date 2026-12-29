@@ -28,10 +28,17 @@ VALUES (%(order_id)s, %(order_item_id)s, %(product_id)s, %(price)s, %(freight_va
 ON CONFLICT DO NOTHING
 """
 
+ORDER_REVIEWS = """
+INSERT INTO order_reviews (review_id, order_id, review_score, review_comment_title, review_comment_message, review_creation_date)
+VALUES (%(review_id)s, %(order_id)s, %(review_score)s, %(review_comment_title)s, %(review_comment_message)s, %(review_creation_date)s)
+ON CONFLICT DO NOTHING
+"""
+
 CARGAS = [
     ("olist_customers_dataset.csv", CUSTOMERS),
     ("olist_orders_dataset.csv", ORDERS),
     ("olist_order_items_dataset.csv", ORDER_ITEMS),
+    ("olist_order_reviews_dataset.csv", ORDER_REVIEWS),
 ]
 
 
