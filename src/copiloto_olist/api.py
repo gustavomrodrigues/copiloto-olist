@@ -2,13 +2,15 @@ import logging
 from collections.abc import Iterator
 from datetime import date
 from decimal import Decimal
+from functools import lru_cache
 from typing import Annotated
 
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
+from copiloto_olist.classificador import Classificador
 from copiloto_olist.config import Config
 from copiloto_olist.pedidos import dias_de_atraso, situacao
 from copiloto_olist.repositorio import RepositorioPedidos
@@ -25,6 +27,16 @@ def abrir_repositorio() -> Iterator[RepositorioPedidos]:
         yield RepositorioPedidos(conexao)
     finally:
         conexao.close()
+
+
+@lru_cache
+def abrir_classificador() -> Classificador:
+    """O lru_cache guarda o resultado: o arquivo é lido só no primeiro pedido."""
+    caminho = Config().caminho_modelo
+    if not caminho.exists():
+        logger.error("modelo nao encontrado caminho=%s", caminho)
+        raise HTTPException(status_code=503, detail="Classificador indisponível")
+    return Classificador.carregar(caminho)
 
 
 @app.exception_handler(psycopg.OperationalError)
@@ -74,4 +86,25 @@ def consultar_pedido(
         if texto == "não entregue"
         else dias_de_atraso(pedido, hoje),
         situacao=texto,
+    )
+
+
+class Mensagem(BaseModel):
+    texto: str = Field(pattern=r"\S", max_length=5000)
+
+
+class ClassificacaoResposta(BaseModel):
+    reclamacao: bool
+    probabilidade: float
+
+
+@app.post("/classificar")
+def classificar(
+    mensagem: Mensagem,
+    classificador: Annotated[Classificador, Depends(abrir_classificador)],
+) -> ClassificacaoResposta:
+    probabilidade = classificador.probabilidade(mensagem.texto)
+    return ClassificacaoResposta(
+        reclamacao=probabilidade >= classificador.limiar,
+        probabilidade=round(probabilidade, 3),
     )
