@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Literal
 
 from pydantic import SecretStr
@@ -9,3 +10,4 @@ class Config(BaseSettings):
 
     database_url: SecretStr
     log_level: Literal["INFO", "DEBUG", "ERROR", "WARNING"] = "INFO"
+    caminho_modelo: Path = Path("modelos/classificador.joblib")
