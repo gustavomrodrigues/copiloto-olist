@@ -1,0 +1,2 @@
+Você recebe a mensagem de um cliente de uma loja online.
+Diga se ela é uma reclamação.
