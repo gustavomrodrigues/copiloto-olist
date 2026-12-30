@@ -27,6 +27,13 @@ def titulo(texto: str) -> None:
     print(f"\n=== {texto} ===", flush=True)
 
 
+def separar(dados: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Sempre o mesmo sorteio: 80% para estudar e 20% guardados para o teste."""
+    divisao = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=42)
+    i_estudo, i_teste = next(divisao.split(dados, groups=dados["review_id"]))
+    return dados.iloc[i_estudo], dados.iloc[i_teste]
+
+
 def comparar_alphas(estudo: pd.DataFrame, rodadas: list) -> pd.DataFrame:
     linhas = []
     for alpha in ALPHAS:
@@ -73,9 +80,7 @@ def main() -> None:
     engine = create_engine(config.database_url.get_secret_value())
     dados = pd.read_sql(CONSULTA, engine)
 
-    divisao = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=42)
-    i_estudo, i_teste = next(divisao.split(dados, groups=dados["review_id"]))
-    estudo, teste = dados.iloc[i_estudo], dados.iloc[i_teste]
+    estudo, teste = separar(dados)
     print(f"para estudar={len(estudo)} guardadas para o teste={len(teste)}")
 
     cinco_partes = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)
